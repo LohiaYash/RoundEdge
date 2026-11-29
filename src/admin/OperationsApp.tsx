@@ -2,6 +2,7 @@ import { FormEvent, useCallback, useEffect, useState } from 'react'
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
 import type { Lead, Project } from '../lib/types'
 import './operations.css'
+import './owner-experience.css'
 
 type Row={id:string;[key:string]:unknown}; type Client={id:string;name:string;email:string|null;phone:string|null;property_location:string|null;budget:number|null}; type Task={id:string;project_id:string;title:string;status:string;priority:string;due_date:string|null;assignee:string|null}
 type View='overview'|'pipeline'|'projects'|'clients'|'site'|'quotes'|'finance'|'vendors'|'inventory'|'workforce'|'calendar'|'support'|'documents'|'reports'|'notifications'|'ai'|'portals'
