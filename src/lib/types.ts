@@ -1,0 +1,3 @@
+export type Lead = { id: string; created_at: string; name: string; phone: string; email: string; service: string; message: string | null; status: 'new' | 'contacted' | 'converted' | 'closed' }
+export type Project = { id: string; name: string; client_name: string; location: string | null; status: 'planning' | 'design' | 'execution' | 'handover' | 'complete'; progress: number; budget: number | null; updated_at: string }
+export type Payment = { id: string; project_id: string; amount: number; payment_date: string; method: string; notes: string | null; receipt_number: string; projects?: { name: string } | null }
