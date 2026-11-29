@@ -1,3 +1,7 @@
 .hero-image {
   background: linear-gradient(90deg, rgba(5, 28, 43, .86), rgba(5, 28, 43, .38)), url('/roundedge-interiors/dark-kitchen.jpeg') center / cover;
 }
+
+.gallery > div {
+  position: relative;
+}
