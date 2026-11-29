@@ -21,3 +21,7 @@
 .hero-content {
   z-index: 1;
 }
+
+#ideas {
+  display: none;
+}
