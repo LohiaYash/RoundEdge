@@ -60,7 +60,11 @@ function OwnerLogin({ onSignedIn }: { onSignedIn: () => void }) {
     setMessage('')
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/admin?reset=1` })
     setSaving(false)
-    setMessage(error ? error.message : 'If an owner account matches this email, a reset link has been sent.')
+    if (error?.message.toLowerCase().includes('rate limit')) {
+      setMessage('The reset email limit has been reached. Please wait up to one hour, then request one new link.')
+      return
+    }
+    setMessage(error ? 'We could not send a reset email. Please try again later.' : 'If an owner account matches this email, a reset link has been sent.')
   }
 
   return <main className="admin-login"><a href="/">← Back to RoundEdge</a><form onSubmit={submit}><p className="eyebrow">Owner account</p><h1>Welcome back</h1><p>Sign in to manage RoundEdge projects, consultations and client workspaces.</p><label>Email<input type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} required /></label><label>Password<input type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} required /></label><button className="reset-button" type="button" onClick={requestReset} disabled={saving}>Reset password by email</button>{message && <p className={message.startsWith('If an owner') ? 'success' : 'admin-error'}>{message}</p>}<button className="admin-button" disabled={saving}>{saving ? 'Working…' : 'Sign in securely'}</button></form></main>
