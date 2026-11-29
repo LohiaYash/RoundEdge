@@ -31,29 +31,10 @@ function InvitePassword() {
 }
 
 function BookingForm() {
-  const [stage, setStage] = useState<'details' | 'verify' | 'complete'>('details')
-  const [details, setDetails] = useState<Record<string, string>>({})
-  const [code, setCode] = useState(''); const [message, setMessage] = useState(''); const [busy, setBusy] = useState(false)
-  const sendCode = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault(); if (!supabase) return setMessage('Consultations will start saving once Supabase is connected.')
-    const form = new FormData(event.currentTarget); const values = Object.fromEntries(form.entries()) as Record<string, string>
-    setDetails(values); setBusy(true); setMessage('')
-    const { error } = await supabase.auth.signInWithOtp({ email: values.email.trim(), options: { shouldCreateUser: true } })
-    setBusy(false); if (error) return setMessage('We could not send a verification code. Please try again.')
-    setStage('verify'); setMessage(`A verification code has been sent to ${values.email.trim()}.`)
-  }
-  const verifyAndBook = async (event: FormEvent) => {
-    event.preventDefault(); if (!supabase) return; setBusy(true); setMessage('')
-    const { data, error } = await supabase.auth.verifyOtp({ email: details.email.trim(), token: code.trim(), type: 'email' })
-    if (error || !data.session || data.user?.email?.toLowerCase() !== details.email.trim().toLowerCase()) { setBusy(false); return setMessage('That code is invalid or has expired. Request a new code and try again.') }
-    const { error: requestError } = await supabase.from('consultation_requests').insert({ name: details.name.trim(), phone: details.phone.trim(), email: details.email.trim(), service: details.service, message: details.message.trim() || null })
-    await supabase.auth.signOut(); setBusy(false)
-    if (requestError) return setMessage('Your email is verified, but we could not save the request. Please try again.')
-    setStage('complete')
-  }
-  if (stage === 'complete') return <div className="success">Thank you — your email has been verified and your consultation request has been received. Our team will contact you soon.</div>
-  if (stage === 'verify') return <form onSubmit={verifyAndBook}><p className="wide">{message || 'Enter the six-digit code sent to your email to finish your consultation request.'}</p><label className="wide">Verification code<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={event => setCode(event.target.value.replace(/\D/g, ''))} required/></label><button className="button" disabled={busy}>{busy ? 'Verifying…' : 'Verify & request consultation'}</button><button type="button" className="button outline light" onClick={() => setStage('details')} disabled={busy}>Use another email</button>{message && <p className="wide error">{message.startsWith('A verification') ? '' : message}</p>}</form>
-  return <form onSubmit={sendCode}><p className="wide">Verify your email with a one-time code before we submit your consultation request.</p><label>Name<input name="name" minLength={2} required/></label><label>Phone<input name="phone" inputMode="tel" minLength={10} required/></label><label>Email<input name="email" type="email" required/></label><label>Service<select name="service"><option>Full Home Interiors</option><option>Modular Kitchen</option><option>Wardrobes &amp; Storage</option><option>Renovation</option></select></label><label className="wide">Message (optional)<textarea name="message" rows={3}/></label>{message && <p className="wide error">{message}</p>}<button className="button wide" disabled={busy}>{busy ? 'Sending code…' : 'Send verification code'}</button></form>
+  const [sent, setSent] = useState(false); const [error, setError] = useState(''); const [sending, setSending] = useState(false)
+  const submit = async (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); if (!supabase) return setError('Consultations will start saving once Supabase is connected.'); const form = new FormData(event.currentTarget); setSending(true); setError(''); const { error: requestError } = await supabase.from('consultation_requests').insert({name:String(form.get('name')).trim(),phone:String(form.get('phone')).trim(),email:String(form.get('email')).trim(),service:String(form.get('service')),message:String(form.get('message')).trim() || null}); setSending(false); if (requestError) setError('We could not send your request. Please call us directly.'); else setSent(true) }
+  if (sent) return <div className="success">Thank you — your consultation request has been received. Our team will contact you soon.</div>
+  return <form onSubmit={submit}><label>Name<input name="name" minLength={2} required/></label><label>Phone<input name="phone" inputMode="tel" minLength={10} required/></label><label>Email<input name="email" type="email" required/></label><label>Service<select name="service"><option>Full Home Interiors</option><option>Modular Kitchen</option><option>Wardrobes &amp; Storage</option><option>Renovation</option></select></label><label className="wide">Message (optional)<textarea name="message" rows={3}/></label>{error&&<p className="wide error">{error}</p>}<button className="button wide" disabled={sending}>{sending?'Sending…':'Request Consultation'}</button></form>
 }
 
 function Home() {
