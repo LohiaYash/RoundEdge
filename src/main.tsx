@@ -30,6 +30,38 @@ function InvitePassword() {
   return <main className="admin-login"><a href="/">← Back to RoundEdge</a><form onSubmit={submit}><p className="eyebrow">Owner account</p><h1>Create your password</h1><p>Your invitation has been verified. Choose a private password for your RoundEdge owner login.</p><label>New password<input type="password" autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)} required/></label><label>Confirm password<input type="password" autoComplete="new-password" value={confirm} onChange={event => setConfirm(event.target.value)} required/></label>{message && <p className={message.startsWith('Password created') ? 'success' : 'admin-error'}>{message}</p>}<button className="admin-button" disabled={saving}>{saving ? 'Saving…' : 'Create password'}</button></form></main>
 }
 
+function OwnerLogin({ onSignedIn }: { onSignedIn: () => void }) {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [message, setMessage] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!supabase) return setMessage('Owner login is not configured yet. Please add the Supabase production settings.')
+    setSaving(true)
+    setMessage('')
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+    setSaving(false)
+    if (error) return setMessage(error.message)
+    onSignedIn()
+  }
+
+  return <main className="admin-login"><a href="/">← Back to RoundEdge</a><form onSubmit={submit}><p className="eyebrow">Owner account</p><h1>Welcome back</h1><p>Sign in to manage RoundEdge projects, consultations and client workspaces.</p><label>Email<input type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} required /></label><label>Password<input type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} required /></label>{message && <p className="admin-error">{message}</p>}<button className="admin-button" disabled={saving}>{saving ? 'Signing in…' : 'Sign in securely'}</button></form></main>
+}
+
+function AdminRoute() {
+  const [signedIn, setSignedIn] = useState<boolean | null>(null)
+  useEffect(() => {
+    if (!supabase) { setSignedIn(false); return }
+    void supabase.auth.getUser().then(({ data }) => setSignedIn(Boolean(data.user)))
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => setSignedIn(Boolean(session?.user)))
+    return () => listener.subscription.unsubscribe()
+  }, [])
+  if (signedIn === null) return <main className="ops-empty">Checking secure owner access…</main>
+  return signedIn ? <OperationsApp /> : <OwnerLogin onSignedIn={() => setSignedIn(true)} />
+}
+
 function BookingForm() {
   const [sent, setSent] = useState(false); const [error, setError] = useState(''); const [sending, setSending] = useState(false)
   const submit = async (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); if (!supabase) return setError('Consultations will start saving once Supabase is connected.'); const form = new FormData(event.currentTarget); setSending(true); setError(''); const { error: requestError } = await supabase.from('consultation_requests').insert({name:String(form.get('name')).trim(),phone:String(form.get('phone')).trim(),email:String(form.get('email')).trim(),service:String(form.get('service')),message:String(form.get('message')).trim() || null}); setSending(false); if (requestError) setError('We could not send your request. Please call us directly.'); else setSent(true) }
@@ -47,4 +79,4 @@ function Home() {
 }
 
 const inviteLink = Boolean(supabase && (location.hash.includes('access_token') || location.search.includes('type=invite') || location.search.includes('code=')))
-createRoot(document.getElementById('root')!).render(location.pathname.startsWith('/admin') ? <OperationsApp/> : location.pathname.startsWith('/portal') ? <PortalApp/> : inviteLink ? <InvitePassword/> : <Home/>)
+createRoot(document.getElementById('root')!).render(location.pathname.startsWith('/admin') ? <AdminRoute/> : location.pathname.startsWith('/portal') ? <PortalApp/> : inviteLink ? <InvitePassword/> : <Home/>)
